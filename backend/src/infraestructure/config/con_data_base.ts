@@ -1,6 +1,8 @@
 import envs from "./enviroment-vars";
 import { DataSource } from "typeorm";
 import { UserEntity } from "../entities/UserEntity";
+import { CategoryEntity } from "../entities/CategoryEntity";
+import { TransactionEntity } from "../entities/TransactionEntity";
 
 
 export const AppDataSource = new DataSource({
@@ -13,7 +15,7 @@ export const AppDataSource = new DataSource({
     schema: envs.DB_SCHEMA,
     synchronize: true,
     logging: true,
-    entities:[UserEntity]
+    entities:[UserEntity, CategoryEntity, TransactionEntity]
 });
 
 //Connect to Data Base

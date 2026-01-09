@@ -26,10 +26,13 @@ export class CategoryAdapter implements CategoryPort{
 
     private toEntity (category: Omit<Category, "cat_id">): CategoryEntity {
         const categoryentity = new CategoryEntity();
-        categoryentity.cat_usuario_id = category.cat_usuario_id,
-        categoryentity.cat_nombre = category.cat_nombre,
-        categoryentity.cat_tipo = category.cat_tipo
-        return categoryentity
+        categoryentity.cat_usuario_id = category.cat_usuario_id;
+        categoryentity.cat_nombre = category.cat_nombre;
+        categoryentity.cat_tipo = category.cat_tipo;
+        categoryentity.cat_color = category.cat_color;
+        categoryentity.cat_icono = category.cat_icono;
+        categoryentity.cat_activo = category.cat_activo !== undefined ? category.cat_activo : true;
+        return categoryentity;
     }
 
     async createCategory(category: Omit<Category, "cat_id">): Promise<number> {

@@ -2,6 +2,8 @@
 
 import express, {Request, Response} from 'express';
 import userRouter from '../routes/UserRoutes';
+import categoryRouter from '../routes/CategoryRoutes';
+import transactionRouter from '../routes/TransactionRoutes';
 import cors from "cors";
 
 class App{
@@ -20,7 +22,8 @@ class App{
 
     private routes(): void{
         this.app.use("/api", userRouter);
-      
+        this.app.use('/api', categoryRouter);
+        this.app.use('/api', transactionRouter);
     }
     getApp(){
         return this.app;
