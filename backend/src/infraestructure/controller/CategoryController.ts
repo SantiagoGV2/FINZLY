@@ -1,6 +1,7 @@
 import { CategoryApplication } from "../../application/CategoryApplication";
 import { Category } from '../../domain/Category';
 import { Request, Response, request } from 'express';
+import { CreateCategoryDto, UpdateCategoryDto } from "../dtos/Categories/category.dto";
 
 const nameRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
 
@@ -27,7 +28,7 @@ export class CategoryController{
 
     async registerCategory(request: Request, response: Response): Promise<Response>{
         return manejarRespuesta(response, async()=>{
-            const { cat_usuario_id, cat_nombre,  cat_tipo, cat_color, cat_icono }: Partial<Category> = request.body;
+            const { cat_usuario_id, cat_nombre,  cat_tipo, cat_color, cat_icono }: CreateCategoryDto = request.body;
             const messageErrors = validarDatosCategoria({ cat_nombre });
             if(messageErrors) return response.status(400).json({ message: messageErrors });
 
@@ -49,11 +50,11 @@ export class CategoryController{
             const categoryId = parseInt(request.params.id);
             if(isNaN(categoryId)) return response.status(400).json({ message: "ID inválido"});
 
-            const { cat_nombre } = request.body;
+            const { cat_nombre, cat_tipo, cat_color, cat_icono }: UpdateCategoryDto = request.body;
             const messageErrors = validarDatosCategoria({ cat_nombre });
             if(messageErrors) return response.status(400).json({ message: messageErrors });
 
-            const category = await this.app.updateCategory(categoryId, { cat_nombre});
+            const category = await this.app.updateCategory(categoryId, { cat_nombre, cat_tipo, cat_color, cat_icono });
             if(!category) return response.status(404).json({ message: "La categoría que intenta actualizar no existe"});
 
             return response.status(200).json({ message: "Categoria actualizada correctamente", category});

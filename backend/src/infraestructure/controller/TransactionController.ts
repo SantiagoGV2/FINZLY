@@ -1,18 +1,25 @@
 import { Request, Response, request } from 'express';
 import { Transaction } from '../../domain/Transaction';
 import { TransactionApplication } from '../../application/TransactionApplication';
+import { CreateTransactionDto, UpdateTransactionDto } from '../dtos/Transactions/transaction.dto';
 
 const tipoRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
 const montoRegex = /^\d+(\.\d{1,2})?$/;
 const descripcionRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
+const frecuenciaRegex = /^(diaria|semanal|mensual|anual)$/;
+const notasRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
 
-function validarDatosTrans({ type, amount, description }: Partial<Transaction>) {
+function validarDatosTrans({ type, amount, description, notes, recurrenceFrequency }: Partial<Transaction>) {
     if(type && !tipoRegex.test(type.trim()))
         throw new Error("Tipo de transacción inválido");
     if(amount && !montoRegex.test(amount.toString()))
         throw new Error("Monto de transacción inválido");
     if(description && !descripcionRegex.test(description.trim()))
         throw new Error("Descripción de transacción inválida");
+    if(notes && !notasRegex.test(notes.trim()))
+        throw new Error("Notas de transacción inválidas");
+    if(recurrenceFrequency && !frecuenciaRegex.test(recurrenceFrequency))
+        throw new Error("Frecuencia de recurrencia inválida");
 }
 
 async function manejarRespuesta(response: Response, callback: () => Promise<any>): Promise<Response> {
@@ -32,9 +39,9 @@ export class TransactionController{
 
     async registerTransaction(request: Request, response: Response): Promise<Response>{
         return manejarRespuesta(response, async() =>{
-            const { userId, categoryId, type, amount, description, transactionDate, registrationDate, isRecurrent, recurrenceFrequency, notes }: Partial<Transaction> = request.body;
+            const { userId, categoryId, type, amount, description, transactionDate, registrationDate, isRecurrent, recurrenceFrequency, notes }: CreateTransactionDto = request.body;
             try{
-                validarDatosTrans({ type, amount, description});
+                validarDatosTrans({ type, amount, description, notes, recurrenceFrequency });
             }catch(error: any){
                 return response.status(400).json({ message: error.message });
             }
@@ -61,14 +68,14 @@ export class TransactionController{
             const transactionId = parseInt(request.params.id);
             if(isNaN(transactionId)) return response.status(400).json({ message: "ID invalido"});
 
-            const { type, amount, description } = request.body;
+            const { type, amount, description, notes, recurrenceFrequency } : UpdateTransactionDto = request.body;
             try{
-                validarDatosTrans({ type, amount, description});
+                validarDatosTrans({ type, amount, description, notes, recurrenceFrequency });
             }catch(error: any){
                 return response.status(400).json({ message: error.message });
             }
 
-            const transaction = await this.app.updateTransaction(transactionId, { type, amount, description });
+            const transaction = await this.app.updateTransaction(transactionId, { type, amount, description, notes, recurrenceFrequency });
             if(!transaction) return response.status(404).json({ message: "La transacción que intenta actualizar no existe"});
 
             return response.status(200).json({ message: "Transacción actualizada correctamente", transaction});

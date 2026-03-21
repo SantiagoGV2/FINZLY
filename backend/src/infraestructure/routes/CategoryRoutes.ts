@@ -3,6 +3,7 @@ import { request, response, Router } from "express";
 import { CategoryAdapter } from "../adapter/CategoryAdapter";
 import { CategoryApplication } from "../../application/CategoryApplication";
 import { CategoryController } from "../controller/CategoryController";
+import { authenticateToken } from '../web/authMiddleware';
 
 const router = Router();
 
@@ -10,7 +11,7 @@ const categoryAdapter = new CategoryAdapter();
 const categoryApp = new CategoryApplication(categoryAdapter);
 const categoryController = new CategoryController(categoryApp);
 
-router.post("/categories", async (request, response) =>{
+router.post("/categories", authenticateToken, async (request, response) =>{
     try {
         await categoryController.registerCategory(request, response);
     } catch (error) {
@@ -19,7 +20,7 @@ router.post("/categories", async (request, response) =>{
     }
 });
 
-router.put("/categories/:id", async (request, response) =>{
+router.put("/categories/:id", authenticateToken, async (request, response) =>{
     try {
         await categoryController.updateCategory(request, response);
     } catch (error) {
@@ -28,7 +29,7 @@ router.put("/categories/:id", async (request, response) =>{
     }
 });
 
-router.delete("/categories/:id", async (request, response) =>{
+router.delete("/categories/:id", authenticateToken, async (request, response) =>{
     try {
         await categoryController.deleteCategory(request, response);
     } catch (error) {
@@ -37,7 +38,7 @@ router.delete("/categories/:id", async (request, response) =>{
     }
 });
 
-router.get("/categories", async (request, response) =>{
+router.get("/categories", authenticateToken, async (request, response) =>{
     try {
         await categoryController.getAllCategories(request, response);
     } catch (error) {
@@ -46,7 +47,7 @@ router.get("/categories", async (request, response) =>{
     }
 });
 
-router.get("/categories/:id", async (request, response) =>{
+router.get("/categories/:id", authenticateToken, async (request, response) =>{
     try {
         await categoryController.getCategoryById(request, response);
     } catch (error) {
@@ -55,7 +56,7 @@ router.get("/categories/:id", async (request, response) =>{
     }
 });
 
-router.get("/categories/name/:name", async (request, response) =>{
+router.get("/categories/name/:name", authenticateToken, async (request, response) =>{
     try {
         await categoryController.getCategoryByName(request, response);
     } catch (error) {
@@ -64,7 +65,7 @@ router.get("/categories/name/:name", async (request, response) =>{
     }
 });
 
-router.get("/categories/type/:type", async (request, response) =>{
+router.get("/categories/type/:type", authenticateToken, async (request, response) =>{
     try{
         await categoryController.getCategoryByType(request, response);
     }catch (error){

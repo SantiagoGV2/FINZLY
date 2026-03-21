@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
 
-@Entity({name:"transacciones"})
+@Entity({name:"transacciones", schema: "finzly"})
 export class TransactionEntity{
     @PrimaryGeneratedColumn()
     tra_id!:number;

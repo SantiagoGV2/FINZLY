@@ -1,12 +1,12 @@
 import { UserApplication } from '../../application/UserApplication';
 import { User } from '../../domain/User';
 import { Request, Response } from 'express';
-import { CreateUserDto, UpdateUserDto } from '../dtos/user.dto';
+import { CreateUserDto, UpdateUserDto } from '../dtos/Users/user.dto';
 import moment from 'moment-timezone';
 
 const nameRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
 const emailRegex = /^[\w.-]+@[a-zA-Z\d.-]+\.[a-zA-Z]{2,}$/;
-const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6,25}$/;
+const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d).{6,25}$/;
 
 function validarDatosUsuario({ usu_nombre, usu_email, usu_password }: Partial<User>) {
     if (usu_nombre && !nameRegex.test(usu_nombre.trim()))
