@@ -19,7 +19,7 @@ export class ServerBootstrap {
                 console.log(`Server is running on port ${PORT}`);
                 resolve(true)
             })
-            .on("erro", (err)=>{
+            .on("error", (err)=>{
                 console.log(`Error strating server on port ${err}`);
                 reject(false);
             })

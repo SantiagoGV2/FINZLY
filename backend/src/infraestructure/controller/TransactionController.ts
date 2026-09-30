@@ -30,6 +30,8 @@ export class TransactionController {
             return res.status(400).json({ error: { code: "VALIDATION", message: "Descripción requerida" } });
         if (descripcion.trim().length > 255)
             return res.status(400).json({ error: { code: "VALIDATION", message: "Descripción máximo 255 caracteres" } });
+        if (notas != null && notas.length > 500)
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Notas máximo 500 caracteres" } });
         if (fecha && !FECHA_REGEX.test(fecha))
             return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha inválida (YYYY-MM-DD)" } });
 

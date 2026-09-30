@@ -141,8 +141,8 @@ export class DeudaAdapter implements DeudaPort {
             const pdeId: number = pdeResult.pde_id;
 
             const [saldoRow] = await manager.query(
-                `SELECT saldo_pendiente FROM finzly.vista_estado_deudas WHERE deu_id = $1`,
-                [data.pde_deuda_id]
+                `SELECT saldo_pendiente FROM finzly.vista_estado_deudas WHERE deu_id = $1 AND usuario_id = $2`,
+                [data.pde_deuda_id, data.pde_usuario_id]
             );
 
             if (new Decimal(saldoRow.saldo_pendiente).lte(0)) {

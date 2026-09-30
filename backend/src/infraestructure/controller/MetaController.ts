@@ -47,6 +47,8 @@ export class MetaController {
             return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha objetivo inválida (YYYY-MM-DD)" } });
         if (met_prioridad != null && (met_prioridad < 1 || met_prioridad > 5))
             return res.status(400).json({ error: { code: "VALIDATION", message: "Prioridad debe ser entre 1 y 5" } });
+        if (met_imagen_url != null && !/^https?:\/\/.{1,490}$/.test(met_imagen_url))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "URL de imagen inválida" } });
 
         try {
             const id = await this.app.create(usuarioId, {

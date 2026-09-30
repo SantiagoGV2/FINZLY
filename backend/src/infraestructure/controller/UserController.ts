@@ -49,8 +49,18 @@ export class UserController {
 
     async updateUser(req: Request, res: Response): Promise<Response> {
         const { usu_nombre, usu_email, usu_password }: UpdateUserDto = req.body;
+        if (usu_nombre != null && !nombreRegex.test(usu_nombre.trim()))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Nombre inválido" } });
+        if (usu_email != null && !emailRegex.test(usu_email.trim()))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Email inválido" } });
+        if (usu_password != null && !passwordRegex.test(usu_password))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Contraseña: 6-25 caracteres, al menos una letra y un número" } });
         try {
-            await this.app.updateUser(req.user.usuario_id, { usu_nombre, usu_email, usu_password });
+            await this.app.updateUser(req.user.usuario_id, {
+                usu_nombre: usu_nombre?.trim(),
+                usu_email: usu_email?.trim(),
+                usu_password,
+            });
             return res.status(200).json({ message: "Usuario actualizado" });
         } catch (error: any) {
             if (error.message === "Usuario no encontrado")

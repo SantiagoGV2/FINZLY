@@ -52,6 +52,8 @@ export class DeudaController {
         }
         if (deu_dia_pago != null && (deu_dia_pago < 1 || deu_dia_pago > 31))
             return res.status(400).json({ error: { code: "VALIDATION", message: "Día de pago debe ser entre 1 y 31" } });
+        if (deu_notas != null && deu_notas.length > 500)
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Notas máximo 500 caracteres" } });
         if (deu_fecha_inicio && !FECHA_REGEX.test(deu_fecha_inicio))
             return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha inicio inválida (YYYY-MM-DD)" } });
         if (deu_fecha_vencimiento && !FECHA_REGEX.test(deu_fecha_vencimiento))

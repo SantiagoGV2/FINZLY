@@ -1,6 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
+import rateLimit from "express-rate-limit";
 import userRouter from "../routes/UserRoutes";
 import categoryRouter from "../routes/CategoryRoutes";
 import transactionRouter from "../routes/TransactionRoutes";
@@ -26,6 +27,13 @@ class App {
             origin: process.env.ALLOWED_ORIGIN ?? "http://localhost:5173",
             methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
             allowedHeaders: ["Content-Type", "Authorization"],
+        }));
+        this.app.use(rateLimit({
+            windowMs: 60 * 1000,
+            max: 200,
+            standardHeaders: true,
+            legacyHeaders: false,
+            message: { error: { code: "TOO_MANY_REQUESTS", message: "Demasiadas solicitudes. Intenta en un momento." } },
         }));
         this.app.use(express.json());
     }
