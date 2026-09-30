@@ -1,21 +1,19 @@
+import { TipoTransaccion } from "../../../domain/Transaction";
+
 export interface CreateTransactionDto {
-    userId: number;
-    categoryId: number;
-    amount: number;
-    type: string;
-    description: string;
-    transactionDate: Date;
-    registrationDate: Date;
-    isRecurrent: boolean;
-    recurrenceFrequency: "diaria" | "semanal" | "mensual" | "anual";
-    notes: string;
+    tipo: TipoTransaccion;
+    cuenta_id: number;
+    cuenta_destino_id?: number;
+    categoria_id?: number;
+    monto: string;
+    descripcion: string;
+    notas?: string;
+    fecha: string;
 }
 
 export interface UpdateTransactionDto {
-    type?: string;
-    amount?: number;
-    description?: string;
-    transactionDate?: Date;
-    recurrenceFrequency?: "diaria" | "semanal" | "mensual" | "anual";
-    notes?: string;
+    descripcion?: string;
+    notas?: string;
+    fecha?: string;
+    monto?: string;
 }

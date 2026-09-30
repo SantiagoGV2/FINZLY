@@ -1,82 +1,59 @@
 import { User } from "../domain/User";
-import { UserPort } from "../domain/UserPort";
-import bcrypt from "bcryptjs";
-import { AuthApplication } from "./AuthApplication";
+import { NuevoUsuario, UserPort } from "../domain/UserPort";
+import { PasswordPort } from "../domain/PasswordPort";
+import { TokenPort } from "../domain/TokenPort";
 
-export class UserApplication{
-    private port: UserPort;
+export class UserApplication {
+    constructor(
+        private port: UserPort,
+        private password: PasswordPort,
+        private token: TokenPort,
+    ) {}
 
-    constructor(port: UserPort){
-        this.port = port;
+    async login(email: string, plain: string): Promise<string> {
+        const user = await this.port.getUserByEmail(email);
+        if (!user || !user.usu_activo) throw new Error("Credenciales inválidas");
+
+        const match = await this.password.compare(plain, user.usu_password_hash);
+        if (!match) throw new Error("Credenciales inválidas");
+
+        await this.port.updateUser(user.usu_id, { usu_ultimo_acceso: new Date() });
+        return this.token.generate({ usuario_id: user.usu_id, email: user.usu_email });
     }
 
-    async login(email:string, password:string):Promise<string>{
-        const existingUser = await this.port.getUserByEmail(email);
-        if(!existingUser){
-            throw new Error("Credentials are Invalid");
-        }
-        const passwordMath = await bcrypt.compare(password, existingUser.usu_password);
-        if(!passwordMath){
-            throw new Error("Credentials are Invalid");
-        }
-        await this.port.updateUser(existingUser.usu_id, {
-            usu_ultimo_acceso: new Date()
-        });
-        const token = AuthApplication.generateToken({
-            id: existingUser.usu_id,
-            email: existingUser.usu_email
-        });
-        
-        return token;
+    async createUser(nombre: string, email: string, plain: string): Promise<number> {
+        const existing = await this.port.getUserByEmail(email);
+        if (existing) throw new Error("El correo ya está registrado");
+
+        const hash = await this.password.hash(plain);
+        const nuevo: NuevoUsuario = { usu_nombre: nombre, usu_email: email, usu_password_hash: hash };
+        return this.port.createUser(nuevo);
     }
 
-    async createUser(user:Omit<User,"usu_id">): Promise<number>{
-        const existingUser = await this.port.getUserByEmail(user.usu_email);
-        if(!existingUser){
-            const hashedPassword = await bcrypt.hash(user.usu_password, 10);
-            user.usu_password = hashedPassword; 
-            return await this.port.createUser(user);
+    async updateUser(id: number, changes: { usu_nombre?: string; usu_email?: string; usu_password?: string }): Promise<boolean> {
+        const existing = await this.port.getUserById(id);
+        if (!existing) throw new Error("Usuario no encontrado");
+
+        const toUpdate: Partial<Pick<User, 'usu_nombre' | 'usu_email' | 'usu_password_hash'>> = {};
+        if (changes.usu_nombre) toUpdate.usu_nombre = changes.usu_nombre;
+        if (changes.usu_email) {
+            const taken = await this.port.getUserByEmail(changes.usu_email);
+            if (taken && taken.usu_id !== id) throw new Error("El correo ya está en uso");
+            toUpdate.usu_email = changes.usu_email;
         }
-        throw new Error("El usuario ya existe");
+        if (changes.usu_password) {
+            toUpdate.usu_password_hash = await this.password.hash(changes.usu_password);
+        }
+        return this.port.updateUser(id, toUpdate);
     }
 
-    async updateUser(id:number, user:Partial<User>): Promise<boolean>{
-        const existingUser = await this.port.getUserById(id);
-        if(!existingUser){
-             throw new Error("El usuario no existe");
-        }
-
-        if(user.usu_email){
-            const emailTaken = await this.port.getUserByEmail(user.usu_email);
-            if(emailTaken && emailTaken.usu_id !== id){
-                throw new Error("Error en actualizar el email NO SE ¡PUEDE!");
-            }
-        }
-
-        if(user.usu_password){
-            user.usu_password = await bcrypt.hash(user.usu_password, 10);
-        }
-        return await this.port.updateUser(id,user);
+    async deleteUser(id: number): Promise<boolean> {
+        const existing = await this.port.getUserById(id);
+        if (!existing) throw new Error("Usuario no encontrado");
+        return this.port.deleteUser(id);
     }
 
-     async deleteUser(id:number): Promise<boolean>{
-        const existingUser = await this.port.getUserById(id);
-        if(!existingUser){
-           throw new Error("No se encontró el usuario");
-        }
-        return await this.port.deleteUser(id);
-    }
-
-    //consultas get
-    async getUserById(id: number): Promise<User | null>{
-        return await this.port.getUserById(id);
-    }
-
-    async getUserByEmail(email: string): Promise<User | null>{
-        return await this.port.getUserByEmail(email);
-    }
-
-    async getAllUsers(): Promise<User[]>{
-        return await this.port.getAllUsers();
+    async getUserById(id: number): Promise<User | null> {
+        return this.port.getUserById(id);
     }
 }

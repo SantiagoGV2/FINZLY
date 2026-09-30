@@ -1,34 +1,38 @@
-//endpoint: direccion del recurso que se va a consumir
-
-import express, {Request, Response} from 'express';
-import userRouter from '../routes/UserRoutes';
-import categoryRouter from '../routes/CategoryRoutes';
-import transactionRouter from '../routes/TransactionRoutes';
+import express from "express";
+import helmet from "helmet";
 import cors from "cors";
+import userRouter from "../routes/UserRoutes";
+import categoryRouter from "../routes/CategoryRoutes";
+import transactionRouter from "../routes/TransactionRoutes";
 
-class App{
+class App {
     private app: express.Application;
 
-    constructor(){
+    constructor() {
         this.app = express();
-        this.middleware()
+        this.middleware();
         this.routes();
     }
 
-    private middleware(): void{
-        this.app.use(cors());
+    private middleware(): void {
+        this.app.use(helmet());
+        this.app.use(cors({
+            origin: process.env.ALLOWED_ORIGIN ?? "http://localhost:5173",
+            methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allowedHeaders: ["Content-Type", "Authorization"],
+        }));
         this.app.use(express.json());
     }
 
-    private routes(): void{
+    private routes(): void {
         this.app.use("/api", userRouter);
-        this.app.use('/api', categoryRouter);
-        this.app.use('/api', transactionRouter);
+        this.app.use("/api", categoryRouter);
+        this.app.use("/api", transactionRouter);
     }
-    getApp(){
+
+    getApp() {
         return this.app;
     }
 }
-
 
 export default new App().getApp();

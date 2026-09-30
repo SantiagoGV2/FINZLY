@@ -1,21 +1,25 @@
 import { Request, Response, NextFunction } from "express";
-import { AuthApplication } from "../../application/AuthApplication";
+import { JwtTokenAdapter } from "../adapter/JwtTokenAdapter";
+import { TokenPayload } from "../../domain/TokenPort";
 
+export interface AuthRequest extends Request {
+    user: TokenPayload;
+}
 
+const tokenAdapter = new JwtTokenAdapter();
 
-export function authenticateToken(request: Request, response: Response, next: NextFunction):void{
-    const authHeader = request.headers["authorization"];
+export function authenticateToken(req: Request, res: Response, next: NextFunction): void {
+    const authHeader = req.headers["authorization"];
     const token = authHeader && authHeader.split(" ")[1];
-    if(!token){
-        response.status(401).json({message: "Invalid Token"});
+    if (!token) {
+        res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Token requerido" } });
         return;
     }
     try {
-        const payload = AuthApplication.verifyToken(token);
-        (request as any).user = payload;
+        const payload = tokenAdapter.verify(token);
+        (req as AuthRequest).user = payload;
         next();
-    } catch (error) {
-        response.status(403).json({mesagge:"Invalid Token"});
-        return;
+    } catch {
+        res.status(401).json({ error: { code: "UNAUTHORIZED", message: "Token inválido o expirado" } });
     }
 }

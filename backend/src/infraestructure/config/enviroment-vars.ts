@@ -19,11 +19,12 @@ function validateEnVars(vars: NodeJS.ProcessEnv): ValidationEnviromentVars {
    const envSchem = joi.object({
       PORT: joi.number().required(),
       DB_HOST: joi.string().required(),
-      DB_PORT: joi.number().default(3306),
+      DB_PORT: joi.number().default(5432),
       DB_USER: joi.string().required(),
       DB_PASSWORD: joi.string().allow("").optional(),
       DB_NAME: joi.string().required(),
-      DB_SCHEMA: joi.string().required()
+      DB_SCHEMA: joi.string().required(),
+      JWT_SECRET: joi.string().min(32).required(),
    }).unknown(true);
    const { error, value } = envSchem.validate(vars);
    return { error, value }

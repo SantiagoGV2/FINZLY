@@ -1,120 +1,143 @@
-import { Request, Response, request } from 'express';
-import { Transaction } from '../../domain/Transaction';
-import { TransactionApplication } from '../../application/TransactionApplication';
-import { CreateTransactionDto, UpdateTransactionDto } from '../dtos/Transactions/transaction.dto';
+import { Request, Response } from "express";
+import { TransactionApplication } from "../../application/TransactionApplication";
+import { CreateTransactionDto, UpdateTransactionDto } from "../dtos/Transactions/transaction.dto";
+import { AuthRequest } from "../web/authMiddleware";
+import { TipoTransaccion } from "../../domain/Transaction";
 
-const tipoRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
-const montoRegex = /^\d+(\.\d{1,2})?$/;
-const descripcionRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
-const frecuenciaRegex = /^(diaria|semanal|mensual|anual)$/;
-const notasRegex = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s[A-Za-zÁÉÍÓÚáéíóúÑñ]+)?$/;
+const TIPOS_VALIDOS: TipoTransaccion[] = ["ingreso", "gasto", "transferencia"];
+const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const MONTO_REGEX = /^\d{1,12}(\.\d{1,2})?$/;
 
-function validarDatosTrans({ type, amount, description, notes, recurrenceFrequency }: Partial<Transaction>) {
-    if(type && !tipoRegex.test(type.trim()))
-        throw new Error("Tipo de transacción inválido");
-    if(amount && !montoRegex.test(amount.toString()))
-        throw new Error("Monto de transacción inválido");
-    if(description && !descripcionRegex.test(description.trim()))
-        throw new Error("Descripción de transacción inválida");
-    if(notes && !notasRegex.test(notes.trim()))
-        throw new Error("Notas de transacción inválidas");
-    if(recurrenceFrequency && !frecuenciaRegex.test(recurrenceFrequency))
-        throw new Error("Frecuencia de recurrencia inválida");
+function validarMonto(monto: string): string | null {
+    if (!monto || !MONTO_REGEX.test(monto)) return "Monto inválido (ej. '15000' o '15000.50')";
+    if (parseFloat(monto) <= 0) return "El monto debe ser mayor a cero";
+    return null;
 }
 
-async function manejarRespuesta(response: Response, callback: () => Promise<any>): Promise<Response> {
-    try{
-        return await callback();
-    }catch(error){
-        return response.status(500).json({ message: "Error en el servidor" });
+export class TransactionController {
+    constructor(private app: TransactionApplication) {}
+
+    async createTransaction(req: Request, res: Response): Promise<Response> {
+        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const { tipo, cuenta_id, cuenta_destino_id, categoria_id, monto, descripcion, notas, fecha }: CreateTransactionDto = req.body;
+
+        if (!tipo || !TIPOS_VALIDOS.includes(tipo))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Tipo debe ser 'ingreso', 'gasto' o 'transferencia'" } });
+        if (!cuenta_id)
+            return res.status(400).json({ error: { code: "VALIDATION", message: "cuenta_id requerido" } });
+        const montoError = validarMonto(monto);
+        if (montoError) return res.status(400).json({ error: { code: "VALIDATION", message: montoError } });
+        if (!descripcion?.trim())
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Descripción requerida" } });
+        if (descripcion.trim().length > 255)
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Descripción máximo 255 caracteres" } });
+        if (fecha && !FECHA_REGEX.test(fecha))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha inválida (YYYY-MM-DD)" } });
+
+        try {
+            const id = await this.app.createTransaction(usuarioId, {
+                tipo,
+                cuenta_id,
+                cuenta_destino_id,
+                categoria_id,
+                monto,
+                descripcion: descripcion.trim(),
+                notas,
+                fecha: fecha ?? new Date().toISOString().slice(0, 10),
+            });
+            return res.status(201).json({ tra_id: id });
+        } catch (error: any) {
+            const domainErrors = [
+                "Transferencia requiere cuenta destino",
+                "La cuenta destino debe ser diferente a la cuenta origen",
+                "Las transferencias no llevan categoría",
+                "Ingreso y gasto requieren categoría",
+                "Solo las transferencias tienen cuenta destino",
+            ];
+            if (domainErrors.includes(error.message))
+                return res.status(422).json({ error: { code: "BUSINESS_RULE", message: error.message } });
+            return res.status(500).json({ error: { code: "INTERNAL", message: "Error en el servidor" } });
+        }
     }
-}
 
-export class TransactionController{
-    private app: TransactionApplication;
+    async updateTransaction(req: Request, res: Response): Promise<Response> {
+        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const traId = parseInt(req.params.id);
+        if (isNaN(traId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
 
-    constructor(app: TransactionApplication){
-        this.app = app;
+        const { descripcion, notas, fecha, monto }: UpdateTransactionDto = req.body;
+
+        if (monto) {
+            const montoError = validarMonto(monto);
+            if (montoError) return res.status(400).json({ error: { code: "VALIDATION", message: montoError } });
+        }
+        if (fecha && !FECHA_REGEX.test(fecha))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha inválida (YYYY-MM-DD)" } });
+
+        try {
+            const ok = await this.app.updateTransaction(traId, usuarioId, {
+                tra_descripcion: descripcion,
+                tra_notas: notas,
+                tra_fecha: fecha,
+                tra_monto: monto,
+            });
+            if (!ok) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Transacción no encontrada" } });
+            return res.status(200).json({ message: "Transacción actualizada" });
+        } catch (error: any) {
+            if (error.message === "Transacción no encontrada")
+                return res.status(404).json({ error: { code: "NOT_FOUND", message: error.message } });
+            return res.status(500).json({ error: { code: "INTERNAL", message: "Error en el servidor" } });
+        }
     }
 
-    async registerTransaction(request: Request, response: Response): Promise<Response>{
-        return manejarRespuesta(response, async() =>{
-            const { userId, categoryId, type, amount, description, transactionDate, registrationDate, isRecurrent, recurrenceFrequency, notes }: CreateTransactionDto = request.body;
-            try{
-                validarDatosTrans({ type, amount, description, notes, recurrenceFrequency });
-            }catch(error: any){
-                return response.status(400).json({ message: error.message });
-            }
-            const transaction: Omit<Transaction, "tra_id"> = {
-                userId: userId!,
-                categoryId: categoryId!,
-                type: type!,
-                amount: amount!,
-                description: description!,
-                transactionDate: transactionDate!,
-                registrationDate: registrationDate!,
-                isRecurrent: isRecurrent!,
-                recurrenceFrequency: recurrenceFrequency!,
-                notes: notes!
-            };
-            const transactionId = await this.app.createTransaction(transaction);
-            return response.status(201).json({ tra_id: transactionId });
+    async deleteTransaction(req: Request, res: Response): Promise<Response> {
+        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const traId = parseInt(req.params.id);
+        if (isNaN(traId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
 
+        try {
+            const ok = await this.app.deleteTransaction(traId, usuarioId);
+            if (!ok) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Transacción no encontrada" } });
+            return res.status(200).json({ message: "Transacción eliminada" });
+        } catch (error: any) {
+            if (error.message === "Transacción no encontrada")
+                return res.status(404).json({ error: { code: "NOT_FOUND", message: error.message } });
+            return res.status(500).json({ error: { code: "INTERNAL", message: "Error en el servidor" } });
+        }
+    }
+
+    async getTransactionById(req: Request, res: Response): Promise<Response> {
+        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const traId = parseInt(req.params.id);
+        if (isNaN(traId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
+
+        const transaction = await this.app.getTransactionById(traId, usuarioId);
+        if (!transaction) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Transacción no encontrada" } });
+        return res.status(200).json(transaction);
+    }
+
+    async getTransactions(req: Request, res: Response): Promise<Response> {
+        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const { desde, hasta, tipo, cuenta_id, categoria_id, limite, offset } = req.query;
+
+        if (tipo && !TIPOS_VALIDOS.includes(tipo as TipoTransaccion))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Tipo inválido" } });
+        if (desde && !FECHA_REGEX.test(desde as string))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha 'desde' inválida (YYYY-MM-DD)" } });
+        if (hasta && !FECHA_REGEX.test(hasta as string))
+            return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha 'hasta' inválida (YYYY-MM-DD)" } });
+
+        const limiteNum = limite ? Math.min(Math.max(1, parseInt(limite as string)), 100) : 50;
+
+        const transactions = await this.app.getTransactions(usuarioId, {
+            desde: desde as string | undefined,
+            hasta: hasta as string | undefined,
+            tipo: tipo as TipoTransaccion | undefined,
+            cuenta_id: cuenta_id ? parseInt(cuenta_id as string) : undefined,
+            categoria_id: categoria_id ? parseInt(categoria_id as string) : undefined,
+            limite: limiteNum,
+            offset: offset ? parseInt(offset as string) : undefined,
         });
-    }
-
-    async updateTransaction(request: Request, response: Response): Promise<Response>{
-        return manejarRespuesta(response, async()=>{
-            const transactionId = parseInt(request.params.id);
-            if(isNaN(transactionId)) return response.status(400).json({ message: "ID invalido"});
-
-            const { type, amount, description, notes, recurrenceFrequency } : UpdateTransactionDto = request.body;
-            try{
-                validarDatosTrans({ type, amount, description, notes, recurrenceFrequency });
-            }catch(error: any){
-                return response.status(400).json({ message: error.message });
-            }
-
-            const transaction = await this.app.updateTransaction(transactionId, { type, amount, description, notes, recurrenceFrequency });
-            if(!transaction) return response.status(404).json({ message: "La transacción que intenta actualizar no existe"});
-
-            return response.status(200).json({ message: "Transacción actualizada correctamente", transaction});
-        });
-    }
-
-    async deleteTransaction(request: Request, response: Response): Promise<Response>{
-        return manejarRespuesta(response, async()=>{
-            const transactionId = parseInt(request.params.id);
-            if(isNaN(transactionId)) return response.status(400).json({ message: "ID inválido"});
-            const transaction = await this.app.deleteTransaction(transactionId);
-            if(!transaction) return response.status(404).json({ message: "La transacción que intenta eliminar no existe"});
-            return response.status(200).json({ message: "Transacción eliminada correctamente", transaction });
-        });
-    }
-
-    async getAllTransactions(request: Request, response: Response): Promise<Response>{
-        return manejarRespuesta(response, async()=>{
-            const transactions =  await this.app.getAllTransactions();
-            return response.status(200).json(transactions);
-        });
-    }
-
-    async getTransactionById(request: Request, response: Response): Promise<Response>{
-        return manejarRespuesta(response, async()=>{
-            const transactionId = parseInt(request.params.id);
-            if(isNaN(transactionId)) return response.status(400).json({ message: "ID de transacción inválido"});
-            const transaction = await this.app.getTransactionById(transactionId);
-            if(!transaction) return response.status(404).json({ message: "Transacción no encontrada"});
-            return response.status(200).json(transaction);
-        });
-    }
-
-    async getTransactionsByUserId(request: Request, response: Response): Promise<Response>{
-        return manejarRespuesta(response, async()=>{
-            const userId = parseInt(request.params.userId);
-            if(isNaN(userId)) return response.status(400).json({ message: "ID de usuario inválido"});
-            const transactions = await this.app.getTransactionsByUserId(userId);
-            return response.status(200).json(transactions);
-        });
+        return res.status(200).json(transactions);
     }
 }

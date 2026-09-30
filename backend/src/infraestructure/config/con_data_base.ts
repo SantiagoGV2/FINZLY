@@ -13,8 +13,8 @@ export const AppDataSource = new DataSource({
     password: envs.DB_PASSWORD,
     database: envs.DB_NAME,
     schema: envs.DB_SCHEMA,
-    synchronize: true,
-    logging: true,
+    synchronize: false,
+    logging: process.env.NODE_ENV === "development" ? (["query", "error"] as any) : (["error"] as any),
     entities:[UserEntity, CategoryEntity, TransactionEntity]
 });
 
