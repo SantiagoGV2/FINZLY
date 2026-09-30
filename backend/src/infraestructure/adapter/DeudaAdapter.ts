@@ -1,3 +1,4 @@
+import Decimal from "decimal.js";
 import { Repository } from "typeorm";
 import { Deuda, DeudaConEstado, EstadoDeuda, PagoDeuda } from "../../domain/Deuda";
 import { CambiosDeuda, DeudaPort, NuevaDeuda, NuevoPagoDeuda } from "../../domain/DeudaPort";
@@ -140,15 +141,11 @@ export class DeudaAdapter implements DeudaPort {
             const pdeId: number = pdeResult.pde_id;
 
             const [saldoRow] = await manager.query(
-                `SELECT GREATEST(d.deu_monto_inicial - COALESCE(SUM(p.pde_monto - p.pde_monto_interes), 0), 0) AS saldo
-                 FROM finzly.deudas d
-                 LEFT JOIN finzly.pagos_deuda p ON p.pde_deuda_id = d.deu_id
-                 WHERE d.deu_id = $1
-                 GROUP BY d.deu_id, d.deu_monto_inicial`,
+                `SELECT saldo_pendiente FROM finzly.vista_estado_deudas WHERE deu_id = $1`,
                 [data.pde_deuda_id]
             );
 
-            if (parseFloat(saldoRow.saldo) <= 0) {
+            if (new Decimal(saldoRow.saldo_pendiente).lte(0)) {
                 await manager.query(
                     `UPDATE finzly.deudas SET deu_estado = 'pagada', deu_fecha_pagada = now()
                      WHERE deu_id = $1`,
