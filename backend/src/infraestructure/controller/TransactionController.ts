@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import { TransactionApplication } from "../../application/TransactionApplication";
 import { CreateTransactionDto, UpdateTransactionDto } from "../dtos/Transactions/transaction.dto";
-import { AuthRequest } from "../web/authMiddleware";
 import { TipoTransaccion } from "../../domain/Transaction";
 
 const TIPOS_VALIDOS: TipoTransaccion[] = ["ingreso", "gasto", "transferencia"];
@@ -10,7 +9,7 @@ const MONTO_REGEX = /^\d{1,12}(\.\d{1,2})?$/;
 
 function validarMonto(monto: string): string | null {
     if (!monto || !MONTO_REGEX.test(monto)) return "Monto inválido (ej. '15000' o '15000.50')";
-    if (parseFloat(monto) <= 0) return "El monto debe ser mayor a cero";
+    if (Number(monto) <= 0) return "El monto debe ser mayor a cero";
     return null;
 }
 
@@ -18,7 +17,7 @@ export class TransactionController {
     constructor(private app: TransactionApplication) {}
 
     async createTransaction(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const usuarioId = req.user.usuario_id;
         const { tipo, cuenta_id, cuenta_destino_id, categoria_id, monto, descripcion, notas, fecha }: CreateTransactionDto = req.body;
 
         if (!tipo || !TIPOS_VALIDOS.includes(tipo))
@@ -61,12 +60,10 @@ export class TransactionController {
     }
 
     async updateTransaction(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
         const traId = parseInt(req.params.id);
         if (isNaN(traId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
 
         const { descripcion, notas, fecha, monto }: UpdateTransactionDto = req.body;
-
         if (monto) {
             const montoError = validarMonto(monto);
             if (montoError) return res.status(400).json({ error: { code: "VALIDATION", message: montoError } });
@@ -75,7 +72,7 @@ export class TransactionController {
             return res.status(400).json({ error: { code: "VALIDATION", message: "Fecha inválida (YYYY-MM-DD)" } });
 
         try {
-            const ok = await this.app.updateTransaction(traId, usuarioId, {
+            const ok = await this.app.updateTransaction(traId, req.user.usuario_id, {
                 tra_descripcion: descripcion,
                 tra_notas: notas,
                 tra_fecha: fecha,
@@ -91,12 +88,11 @@ export class TransactionController {
     }
 
     async deleteTransaction(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
         const traId = parseInt(req.params.id);
         if (isNaN(traId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
 
         try {
-            const ok = await this.app.deleteTransaction(traId, usuarioId);
+            const ok = await this.app.deleteTransaction(traId, req.user.usuario_id);
             if (!ok) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Transacción no encontrada" } });
             return res.status(200).json({ message: "Transacción eliminada" });
         } catch (error: any) {
@@ -107,17 +103,14 @@ export class TransactionController {
     }
 
     async getTransactionById(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
         const traId = parseInt(req.params.id);
         if (isNaN(traId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
-
-        const transaction = await this.app.getTransactionById(traId, usuarioId);
+        const transaction = await this.app.getTransactionById(traId, req.user.usuario_id);
         if (!transaction) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Transacción no encontrada" } });
         return res.status(200).json(transaction);
     }
 
     async getTransactions(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
         const { desde, hasta, tipo, cuenta_id, categoria_id, limite, offset } = req.query;
 
         if (tipo && !TIPOS_VALIDOS.includes(tipo as TipoTransaccion))
@@ -129,7 +122,7 @@ export class TransactionController {
 
         const limiteNum = limite ? Math.min(Math.max(1, parseInt(limite as string)), 100) : 50;
 
-        const transactions = await this.app.getTransactions(usuarioId, {
+        const transactions = await this.app.getTransactions(req.user.usuario_id, {
             desde: desde as string | undefined,
             hasta: hasta as string | undefined,
             tipo: tipo as TipoTransaccion | undefined,

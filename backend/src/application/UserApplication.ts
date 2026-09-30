@@ -11,14 +11,14 @@ export class UserApplication {
     ) {}
 
     async login(email: string, plain: string): Promise<string> {
-        const user = await this.port.getUserByEmail(email);
-        if (!user || !user.usu_activo) throw new Error("Credenciales inválidas");
+        const creds = await this.port.getCredentials(email);
+        if (!creds || !creds.usu_activo) throw new Error("Credenciales inválidas");
 
-        const match = await this.password.compare(plain, user.usu_password_hash);
+        const match = await this.password.compare(plain, creds.usu_password_hash);
         if (!match) throw new Error("Credenciales inválidas");
 
-        await this.port.updateUser(user.usu_id, { usu_ultimo_acceso: new Date() });
-        return this.token.generate({ usuario_id: user.usu_id, email: user.usu_email });
+        await this.port.updateUser(creds.usu_id, { usu_ultimo_acceso: new Date() });
+        return this.token.generate({ usuario_id: creds.usu_id, email: creds.usu_email });
     }
 
     async createUser(nombre: string, email: string, plain: string): Promise<number> {
@@ -34,7 +34,7 @@ export class UserApplication {
         const existing = await this.port.getUserById(id);
         if (!existing) throw new Error("Usuario no encontrado");
 
-        const toUpdate: Partial<Pick<User, 'usu_nombre' | 'usu_email' | 'usu_password_hash'>> = {};
+        const toUpdate: Record<string, unknown> = {};
         if (changes.usu_nombre) toUpdate.usu_nombre = changes.usu_nombre;
         if (changes.usu_email) {
             const taken = await this.port.getUserByEmail(changes.usu_email);
@@ -44,7 +44,7 @@ export class UserApplication {
         if (changes.usu_password) {
             toUpdate.usu_password_hash = await this.password.hash(changes.usu_password);
         }
-        return this.port.updateUser(id, toUpdate);
+        return this.port.updateUser(id, toUpdate as Parameters<UserPort['updateUser']>[1]);
     }
 
     async deleteUser(id: number): Promise<boolean> {

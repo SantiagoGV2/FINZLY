@@ -1,7 +1,6 @@
 import { Request, Response } from "express";
 import { CategoryApplication } from "../../application/CategoryApplication";
 import { CreateCategoryDto, UpdateCategoryDto } from "../dtos/Categories/category.dto";
-import { AuthRequest } from "../web/authMiddleware";
 
 const TIPOS_VALIDOS = ["ingreso", "gasto"] as const;
 const COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
@@ -10,7 +9,7 @@ export class CategoryController {
     constructor(private app: CategoryApplication) {}
 
     async createCategory(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const usuarioId = req.user.usuario_id;
         const { cat_nombre, cat_tipo, cat_color, cat_icono }: CreateCategoryDto = req.body;
 
         if (!cat_nombre?.trim())
@@ -38,12 +37,11 @@ export class CategoryController {
     }
 
     async updateCategory(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const usuarioId = req.user.usuario_id;
         const catId = parseInt(req.params.id);
         if (isNaN(catId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
 
         const { cat_nombre, cat_tipo, cat_color, cat_icono }: UpdateCategoryDto = req.body;
-
         if (cat_color && !COLOR_REGEX.test(cat_color))
             return res.status(400).json({ error: { code: "VALIDATION", message: "Color inválido" } });
         if (cat_tipo && !TIPOS_VALIDOS.includes(cat_tipo))
@@ -61,7 +59,7 @@ export class CategoryController {
     }
 
     async archiveCategory(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
+        const usuarioId = req.user.usuario_id;
         const catId = parseInt(req.params.id);
         if (isNaN(catId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
 
@@ -77,28 +75,23 @@ export class CategoryController {
     }
 
     async getAllCategories(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
-        const categories = await this.app.getAllCategories(usuarioId);
+        const categories = await this.app.getAllCategories(req.user.usuario_id);
         return res.status(200).json(categories);
     }
 
     async getCategoryById(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
         const catId = parseInt(req.params.id);
         if (isNaN(catId)) return res.status(400).json({ error: { code: "VALIDATION", message: "ID inválido" } });
-
-        const category = await this.app.getCategoryById(catId, usuarioId);
+        const category = await this.app.getCategoryById(catId, req.user.usuario_id);
         if (!category) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Categoría no encontrada" } });
         return res.status(200).json(category);
     }
 
     async getCategoriesByType(req: Request, res: Response): Promise<Response> {
-        const usuarioId = (req as AuthRequest).user.usuario_id;
         const tipo = req.params.tipo as "ingreso" | "gasto";
         if (!TIPOS_VALIDOS.includes(tipo))
             return res.status(400).json({ error: { code: "VALIDATION", message: "Tipo inválido" } });
-
-        const categories = await this.app.getCategoriesByType(usuarioId, tipo);
+        const categories = await this.app.getCategoriesByType(req.user.usuario_id, tipo);
         return res.status(200).json(categories);
     }
 }

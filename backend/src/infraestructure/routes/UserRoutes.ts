@@ -15,7 +15,7 @@ const tokenAdapter = new JwtTokenAdapter();
 const userApp = new UserApplication(userAdapter, passwordAdapter, tokenAdapter);
 const userController = new UserController(userApp);
 
-const loginLimiter = rateLimit({
+const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     standardHeaders: true,
@@ -23,8 +23,8 @@ const loginLimiter = rateLimit({
     message: { error: { code: "TOO_MANY_REQUESTS", message: "Demasiados intentos. Intenta en 15 minutos." } },
 });
 
-router.post("/login", loginLimiter, (req, res) => userController.login(req, res));
-router.post("/users", (req, res) => userController.registerUser(req, res));
+router.post("/login", authLimiter, (req, res) => userController.login(req, res));
+router.post("/users", authLimiter, (req, res) => userController.registerUser(req, res));
 router.get("/users/me", authenticateToken, (req, res) => userController.getUserById(req, res));
 router.put("/users/me", authenticateToken, (req, res) => userController.updateUser(req, res));
 router.delete("/users/me", authenticateToken, (req, res) => userController.deleteUser(req, res));

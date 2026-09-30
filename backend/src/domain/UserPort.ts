@@ -1,4 +1,4 @@
-import { User } from "./User";
+import { User, UserCredentials } from "./User";
 
 export interface NuevoUsuario {
     usu_nombre: string;
@@ -10,8 +10,9 @@ export interface NuevoUsuario {
 
 export interface UserPort {
     createUser(user: NuevoUsuario): Promise<number>;
-    updateUser(id: number, changes: Partial<Pick<User, 'usu_nombre' | 'usu_email' | 'usu_password_hash' | 'usu_activo' | 'usu_ultimo_acceso'>>): Promise<boolean>;
+    updateUser(id: number, changes: Partial<Pick<User, 'usu_nombre' | 'usu_email' | 'usu_activo' | 'usu_ultimo_acceso'> & { usu_password_hash?: string }>): Promise<boolean>;
     deleteUser(id: number): Promise<boolean>;
     getUserById(id: number): Promise<User | null>;
     getUserByEmail(email: string): Promise<User | null>;
+    getCredentials(email: string): Promise<UserCredentials | null>;
 }
