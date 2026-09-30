@@ -37,14 +37,15 @@ export class PresupuestoApplication {
     }
 
     private normalizarMes(mes: string): string {
-        const d = new Date(mes + '-01');
+        if (!/^\d{4}-\d{2}$/.test(mes)) throw new Error("Mes inválido (YYYY-MM)");
+        const d = new Date(mes + '-01T00:00:00Z');
         if (isNaN(d.getTime())) throw new Error("Mes inválido (YYYY-MM)");
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
     }
 
     private mesActual(): string {
         const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+        return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
     }
 
     private mesAnterior(mes: string): string {

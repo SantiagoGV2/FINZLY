@@ -39,7 +39,6 @@ coverage/
 
 # Optional: exclude test data
 test-data/
-__tests__/
 
 # Database
 db/
