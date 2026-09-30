@@ -24,6 +24,8 @@ function validateEnVars(vars: NodeJS.ProcessEnv): ValidationEnviromentVars {
       DB_PASSWORD: joi.string().allow("").optional(),
       DB_NAME: joi.string().required(),
       DB_SCHEMA: joi.string().required(),
+      DB_MIGRATION_USER: joi.string().optional(),
+      DB_MIGRATION_PASSWORD: joi.string().allow("").optional(),
       JWT_SECRET: joi.string().min(32).required(),
    }).unknown(true);
    const { error, value } = envSchem.validate(vars);

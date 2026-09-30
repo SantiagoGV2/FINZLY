@@ -14,6 +14,9 @@ metas de ahorro, deudas, pagos programados y estadísticas. Usuario objetivo: Co
 - `npm run dev` — levantar el backend con nodemon (desde `backend/`)
 - `npm run build` — compilar TypeScript
 - `npm test` — tests (pendiente de configurar)
+- `npm run migration:baseline` — registrar migraciones en BD existente sin ejecutarlas (usar una vez en setup inicial)
+- `npm run migration:run` — aplicar migraciones pendientes (requiere `DB_MIGRATION_USER`)
+- `npm run migration:revert` — revertir la última migración
 
 ## Arquitectura hexagonal (reglas obligatorias)
 
@@ -47,6 +50,14 @@ La cadena Adapter → Application → Controller se construye en el archivo de r
   `vista_resumen_usuario`). Nunca agregues columnas de saldo ni triggers de negocio.
 - Al registrar un usuario, el caso de uso llama `SELECT finzly.crear_datos_iniciales($1)` en la misma transacción.
 - Operaciones que tocan varias tablas (ej. pago de deuda = transacción + pago_deuda) van en una transacción de BD.
+
+## Usuarios de BD y migraciones
+- **App runtime** (`con_data_base.ts`): usa `DB_USER`/`DB_PASSWORD` → usuario `finzly_app` (solo DML).
+- **CLI de migraciones** (`data-source.ts`): usa `DB_MIGRATION_USER`/`DB_MIGRATION_PASSWORD` → usuario con DDL.
+  Si no se definen, cae al `DB_USER`/`DB_PASSWORD` como fallback.
+- **BD existente (setup)**: correr `npm run migration:baseline` UNA VEZ para registrar el schema inicial
+  y `AddVistaIngresosMes` como ya aplicados, sin tocar la BD. Luego `migration:run` solo aplica migraciones nuevas.
+- **BD nueva (docker-compose)**: correr directamente `migration:run`; ejecuta `InitialSchema` + migraciones siguientes.
 
 ## Seguridad (no negociable)
 - El `usuario_id` SIEMPRE sale del token JWT (authMiddleware), nunca del body, query ni params.

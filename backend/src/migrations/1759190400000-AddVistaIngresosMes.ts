@@ -3,7 +3,7 @@ import { MigrationInterface, QueryRunner } from "typeorm";
 export class AddVistaIngresosMes1759190400000 implements MigrationInterface {
     async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`
-            CREATE VIEW finzly.vista_ingresos_mes AS
+            CREATE OR REPLACE VIEW finzly.vista_ingresos_mes AS
             SELECT
                 tra_usuario_id                                                                       AS usuario_id,
                 date_trunc('month', tra_fecha)::date                                                 AS mes,
