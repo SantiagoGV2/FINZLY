@@ -5,6 +5,7 @@ import userRouter from "../routes/UserRoutes";
 import categoryRouter from "../routes/CategoryRoutes";
 import transactionRouter from "../routes/TransactionRoutes";
 import cuentaRouter from "../routes/CuentaRoutes";
+import metaRouter from "../routes/MetaRoutes";
 
 class App {
     private app: express.Application;
@@ -30,6 +31,7 @@ class App {
         this.app.use("/api", categoryRouter);
         this.app.use("/api", transactionRouter);
         this.app.use("/api", cuentaRouter);
+        this.app.use("/api", metaRouter);
     }
 
     getApp() {
