@@ -9,6 +9,7 @@ import metaRouter from "../routes/MetaRoutes";
 import deudaRouter from "../routes/DeudaRoutes";
 import presupuestoRouter from "../routes/PresupuestoRoutes";
 import pagoProgramadoRouter from "../routes/PagoProgramadoRoutes";
+import estadisticasRouter from "../routes/EstadisticasRoutes";
 
 class App {
     private app: express.Application;
@@ -38,6 +39,7 @@ class App {
         this.app.use("/api", deudaRouter);
         this.app.use("/api", presupuestoRouter);
         this.app.use("/api", pagoProgramadoRouter);
+        this.app.use("/api", estadisticasRouter);
     }
 
     getApp() {
