@@ -55,6 +55,44 @@ export class EstadisticasController {
         return res.status(200).json(rows);
     }
 
+    async ingresosMes(req: Request, res: Response): Promise<Response> {
+        const usuarioId = req.user.usuario_id;
+        const { mes, desde, hasta } = req.query;
+
+        if (mes) {
+            if (!MES_REGEX.test(mes as string))
+                return res.status(400).json({ error: { code: "VALIDATION", message: "Mes inválido (YYYY-MM)" } });
+            const rows = await AppDataSource.query(
+                `SELECT mes::text, total_fijos, total_extras, total, porcentaje_fijos, porcentaje_extras
+                 FROM finzly.vista_ingresos_mes
+                 WHERE usuario_id = $1 AND mes = $2::date`,
+                [usuarioId, `${mes}-01`]
+            );
+            return res.status(200).json(rows[0] ?? { mes, total_fijos: "0", total_extras: "0", total: "0", porcentaje_fijos: "0", porcentaje_extras: "0" });
+        }
+
+        const params: any[] = [usuarioId];
+        let desdeFilter = '';
+        let hastaFilter = '';
+        if (desde && MES_REGEX.test(desde as string)) {
+            params.push(`${desde}-01`);
+            desdeFilter = `AND mes >= $${params.length}::date`;
+        }
+        if (hasta && MES_REGEX.test(hasta as string)) {
+            params.push(`${hasta}-01`);
+            hastaFilter = `AND mes <= $${params.length}::date`;
+        }
+
+        const rows = await AppDataSource.query(
+            `SELECT mes::text, total_fijos, total_extras, total, porcentaje_fijos, porcentaje_extras
+             FROM finzly.vista_ingresos_mes
+             WHERE usuario_id = $1 ${desdeFilter} ${hastaFilter}
+             ORDER BY mes DESC`,
+            params
+        );
+        return res.status(200).json(rows);
+    }
+
     async categoriasMes(req: Request, res: Response): Promise<Response> {
         const usuarioId = req.user.usuario_id;
         const { mes, tipo } = req.query;

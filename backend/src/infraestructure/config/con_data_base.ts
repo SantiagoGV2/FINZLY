@@ -22,7 +22,9 @@ export const AppDataSource = new DataSource({
     schema: envs.DB_SCHEMA,
     synchronize: false,
     logging: process.env.NODE_ENV === "development" ? (["query", "error"] as any) : (["error"] as any),
-    entities:[UserEntity, CategoryEntity, TransactionEntity, CuentaEntity, MetaEntity, AporteMetaEntity, DeudaEntity, PagoDeudaEntity, PresupuestoEntity, PagoProgramadoEntity]
+    entities: [UserEntity, CategoryEntity, TransactionEntity, CuentaEntity, MetaEntity, AporteMetaEntity, DeudaEntity, PagoDeudaEntity, PresupuestoEntity, PagoProgramadoEntity],
+    migrations: ["dist/migrations/*.js"],
+    migrationsTableName: "typeorm_migrations",
 });
 
 //Connect to Data Base
