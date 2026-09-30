@@ -8,6 +8,7 @@ import { MetaEntity } from "../entities/MetaEntity";
 import { AporteMetaEntity } from "../entities/AporteMetaEntity";
 import { DeudaEntity } from "../entities/DeudaEntity";
 import { PagoDeudaEntity } from "../entities/PagoDeudaEntity";
+import { PresupuestoEntity } from "../entities/PresupuestoEntity";
 
 
 export const AppDataSource = new DataSource({
@@ -20,7 +21,7 @@ export const AppDataSource = new DataSource({
     schema: envs.DB_SCHEMA,
     synchronize: false,
     logging: process.env.NODE_ENV === "development" ? (["query", "error"] as any) : (["error"] as any),
-    entities:[UserEntity, CategoryEntity, TransactionEntity, CuentaEntity, MetaEntity, AporteMetaEntity, DeudaEntity, PagoDeudaEntity]
+    entities:[UserEntity, CategoryEntity, TransactionEntity, CuentaEntity, MetaEntity, AporteMetaEntity, DeudaEntity, PagoDeudaEntity, PresupuestoEntity]
 });
 
 //Connect to Data Base
