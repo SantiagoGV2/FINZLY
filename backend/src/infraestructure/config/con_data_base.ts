@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { UserEntity } from "../entities/UserEntity";
 import { CategoryEntity } from "../entities/CategoryEntity";
 import { TransactionEntity } from "../entities/TransactionEntity";
+import { CuentaEntity } from "../entities/CuentaEntity";
 
 
 export const AppDataSource = new DataSource({
@@ -15,7 +16,7 @@ export const AppDataSource = new DataSource({
     schema: envs.DB_SCHEMA,
     synchronize: false,
     logging: process.env.NODE_ENV === "development" ? (["query", "error"] as any) : (["error"] as any),
-    entities:[UserEntity, CategoryEntity, TransactionEntity]
+    entities:[UserEntity, CategoryEntity, TransactionEntity, CuentaEntity]
 });
 
 //Connect to Data Base
